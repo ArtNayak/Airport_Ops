@@ -1,0 +1,33 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t airport-ops:local .
+
+  kind-smoke:
+    needs: docker-build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t airport-ops:local .
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: airport-ops
+      - run: kind load docker-image airport-ops:local --name airport-ops
+      - run: |
+          kubectl apply -f k8s/airport-ops.yaml
+          kubectl rollout status deploy/airport-ops --timeout=120s
+      - name: smoke
+        run: |
+          kubectl port-forward svc/airport-ops 8000:80 &
+          sleep 3
+          curl -fsS localhost:8000/health
+          curl -fsS -X POST "localhost:8000/reset?task_id=task1" >/dev/null
+          curl -fsS localhost:8000/grade

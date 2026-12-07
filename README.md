@@ -143,6 +143,41 @@ Local deterministic heuristic-fallback baseline after the fixes in this repo:
 
 These were measured by running the bundled heuristic policy against the environment using the current task graders.
 
+### LLM agent scores
+
+Real runs of `inference.py` (one episode per task, no fallback errors) with `qwen2.5:7b` served locally by Ollama (`API_BASE_URL=http://localhost:11434/v1`):
+
+| Task | Score | Steps | Success (>= 0.60) |
+|------|-------|-------|-------------------|
+| `task1` | `0.9500` | 20 | yes |
+| `task2` | `0.5333` | 40 | no |
+| `task3` | `0.9999` | 24 | yes |
+
+Single run, not averaged. In `task3` the model handled both crises correctly (isolation gate + secure channel for FL005, fire scramble + runway closure for FL007), then diverted the 9 remaining flights. `graders/task3.py` counts `diverted` the same as `at_gate` in throughput, so mass diversion earns full throughput credit.
+
+## Kubernetes (kind)
+
+```bash
+docker build -t airport-ops:local .
+kind create cluster --name airport-ops
+kind load docker-image airport-ops:local --name airport-ops
+kubectl apply -f k8s/airport-ops.yaml
+kubectl port-forward svc/airport-ops 8000:80
+```
+
+CI (`.github/workflows/ci.yml`) runs the Docker build and this same kind smoke test on every push/PR.
+
+## Cloud Run
+
+Scale-to-zero stays inside the free tier. Requires `gcloud auth login` and a project with billing enabled.
+
+```bash
+gcloud run deploy airport-ops --source . --region us-central1 \
+  --port 8000 --allow-unauthenticated --min-instances 0 --max-instances 1
+```
+
+Env state is in-process, so keep `--max-instances 1`.
+
 ## Notes
 
 - Invalid actions now consume time, return structured errors, and do not grant progress reward.
