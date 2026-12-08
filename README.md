@@ -178,6 +178,8 @@ gcloud run deploy airport-ops --source . --region us-central1 \
 
 Env state is in-process, so keep `--max-instances 1`.
 
+Deployed at `https://airport-ops-894183808355.us-central1.run.app` (project `airportops`). Cloud Run rejects body-less POSTs, so use `curl -X POST -d "" ".../reset?task_id=task1"`.
+
 ## Notes
 
 - Invalid actions now consume time, return structured errors, and do not grant progress reward.
