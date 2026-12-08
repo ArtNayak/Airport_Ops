@@ -145,15 +145,20 @@ These were measured by running the bundled heuristic policy against the environm
 
 ### LLM agent scores
 
-Real runs of `inference.py` (one episode per task, no fallback errors) with `qwen2.5:7b` served locally by Ollama (`API_BASE_URL=http://localhost:11434/v1`):
+Real run of `inference.py` with `qwen2.5:7b` served locally by Ollama (`API_BASE_URL=http://localhost:11434/v1`). One episode per task, 0 heuristic fallbacks (`[WARN] LLM fallback` is printed to stderr whenever one happens):
 
 | Task | Score | Steps | Success (>= 0.60) |
 |------|-------|-------|-------------------|
 | `task1` | `0.9500` | 20 | yes |
 | `task2` | `0.5333` | 40 | no |
-| `task3` | `0.9999` | 24 | yes |
+| `task3` | `0.9500` | 24 | yes |
 
-Single run, not averaged. In `task3` the model handled both crises correctly (isolation gate + secure channel for FL005, fire scramble + runway closure for FL007), then diverted the 9 remaining flights. `graders/task3.py` counts `diverted` the same as `at_gate` in throughput, so mass diversion earns full throughput credit.
+Notes:
+
+- Single run, not averaged.
+- `task3` is partly scripted: `inference.py` runs a hardcoded crisis policy (`_task3_policy_action`) before consulting the LLM, so treat that score as the scripted policy plus LLM, not LLM-only.
+- `task3` throughput gives diverted flights half credit (was full credit, which let mass diversion inflate the score to `0.9999`).
+- Free OpenRouter models (`google/gemma-4-31b-it:free`) were tried but upstream rate limits (429) forced most steps onto the heuristic fallback, so no OpenRouter score is reported.
 
 ## Kubernetes (kind)
 

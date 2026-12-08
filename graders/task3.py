@@ -128,10 +128,11 @@ class Task3Grader(BaseGrader):
         if not self._state_log:
             return 0.0
         last = self._state_log[-1]
+        # diversion is a valid last resort but must not match handling the flight
+        weight = {"at_gate": 1.0, "diverted": 0.5}
         processed = sum(
-            1
+            weight.get(flight.get("status"), 0.0)
             for flight in last.get("flights", {}).values()
-            if flight.get("status") in ("at_gate", "diverted")
         )
         return round(processed / self.TOTAL_FLIGHTS, 4)
 

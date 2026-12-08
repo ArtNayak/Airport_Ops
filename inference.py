@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 from typing import Optional
 
 import requests
@@ -35,7 +36,7 @@ if API_KEY is None:
         "OPENAI_API_KEY or API_KEY are also accepted for local use."
     )
 
-client = OpenAI(base_url=API_BASE_URL, api_key=API_KEY)
+client = OpenAI(base_url=API_BASE_URL, api_key=API_KEY, max_retries=6)
 
 SYSTEM_PROMPT = """You are an airport ground operations controller for a realistic Indian airport benchmark.
 Return exactly one valid JSON action object per turn.
@@ -595,9 +596,8 @@ def get_llm_action(obs: dict, history: list[dict]) -> dict:
         raw = response.choices[0].message.content or ""
         action = _parse_action(raw)
         return action.model_dump(exclude_none=True)
-    except (json.JSONDecodeError, ValidationError, ValueError, TypeError):
-        return heuristic_action(obs)
-    except Exception:
+    except Exception as exc:  # stderr only, so [START]/[STEP]/[END] stdout stays compliant
+        print(f"[WARN] LLM fallback to heuristic: {type(exc).__name__}", file=sys.stderr, flush=True)
         return heuristic_action(obs)
 
 
